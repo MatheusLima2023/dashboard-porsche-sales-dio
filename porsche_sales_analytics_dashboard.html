@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PORSCHE | Sales Analytics &amp; Executive Dashboard</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ======================================================================
+       PORSCHE INSPIRED DESIGN SYSTEM (OBSIDIAN, GRAPHITE, SILVER & GUARD RED)
+       ====================================================================== */
+    :root {
+      --bg-canvas: #0b0c0f;
+      --bg-surface: #13161b;
+      --bg-surface-elevated: #191d24;
+      --bg-input: #0e1014;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f5f6f8;
+      --text-secondary: #9aa0ab;
+      --text-muted: #6c727e;
+      --porsche-red: #d5001c;
+      --porsche-red-hover: #b30017;
+      --porsche-red-glow: rgba(213, 0, 28, 0.18);
+      --silver-accent: #c7cdd6;
+      --success-accent: #10b981;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+      --transition: all 0.22s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(circle at 85% 0%, rgba(213, 0, 28, 0.09) 0%, transparent 42%),
+        radial-gradient(circle at 12% 18%, rgba(199, 205, 214, 0.04) 0%, transparent 36%);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Crimson Racing Line */
+    .top-accent-line {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--porsche-red) 0%, #ff2a46 45%, #2a2f3a 100%);
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 0 32px;
+      }
+    }
+
+    /* Header */
+    header {
+      background: rgba(19, 22, 27, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .crest-badge {
+      width: 40px;
+      height: 46px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: var(--bg-surface-elevated);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .crest-cell-black { background: #0b0c0f; }
+    .crest-cell-red { background: var(--porsche-red); }
+    .crest-cell-silver { background: #2c313c; }
+
+    .brand-wordmark {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--silver-accent);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--porsche-red);
+      box-shadow: 0 0 8px var(--porsche-red);
+    }
+
+    /* Buttons */
+    .btn-reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-reset:hover {
+      border-color: var(--porsche-red);
+      background: var(--porsche-red);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Main Sections */
+    main {
+      padding: 28px 0 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* KPI Strip (Top Indicators) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .kpi-card {
+      position: relative;
+      padding: 22px 24px;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.18), transparent);
+    }
+
+    .kpi-card.highlight::before {
+      background: linear-gradient(90deg, var(--porsche-red), rgba(213, 0, 28, 0.25));
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .kpi-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-elevated);
+      color: var(--silver-accent);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .kpi-tag.red {
+      background: var(--porsche-red-glow);
+      color: #ff5c72;
+      border-color: rgba(213, 0, 28, 0.35);
+    }
+
+    .kpi-value {
+      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Filter Bar */
+    .filter-card {
+      padding: 20px 24px;
+    }
+
+    .filter-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--silver-accent);
+    }
+
+    .eyebrow-bar {
+      width: 10px;
+      height: 3px;
+      background: var(--porsche-red);
+      border-radius: 2px;
+    }
+
+    .filter-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .clear-link {
+      background: none;
+      border: none;
+      color: #ff5c72;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .clear-link:hover {
+      color: var(--text-primary);
+      text-decoration: underline;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .filters-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .filters-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .porsche-select {
+      width: 100%;
+      padding: 10px 36px 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239aa0ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .porsche-select:hover {
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    .porsche-select:focus {
+      outline: none;
+      border-color: var(--porsche-red);
+      box-shadow: 0 0 0 3px var(--porsche-red-glow);
+    }
+
+    .porsche-select.is-filtered {
+      border-color: var(--porsche-red);
+      background-color: rgba(213, 0, 28, 0.06);
+    }
+
+    /* Charts Grid (3 Business Questions) */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: repeat(12, 1fr);
+      }
+      .chart-col-5 { grid-column: span 5; }
+      .chart-col-4 { grid-column: span 4; }
+      .chart-col-3 { grid-column: span 3; }
+    }
+
+    /* For clean visual hierarchy: 2 bar charts side-by-side + 1 pie chart, or 3 balanced cards */
+    @media (min-width: 1024px) {
+      .charts-grid-3col {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .chart-card {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 430px;
+    }
+
+    .question-badge {
+      display: inline-block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ff5c72;
+      margin-bottom: 6px;
+    }
+
+    .chart-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .chart-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .leader-banner {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-elevated);
+      border-left: 3px solid var(--porsche-red);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+
+    .leader-banner-label {
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+    }
+
+    .leader-banner-val {
+      color: var(--text-primary);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 255px;
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    /* Sales Table Card */
+    .table-card {
+      padding: 22px 24px;
+    }
+
+    .table-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .search-box {
+      position: relative;
+      width: 100%;
+      max-width: 290px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      transition: var(--transition);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--porsche-red);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+
+    thead {
+      background: var(--bg-surface-elevated);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    th {
+      padding: 11px 14px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .badge-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-delivered {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge-cancelled {
+      background: rgba(213, 0, 28, 0.16);
+      color: #ff6b7e;
+      border: 1px solid rgba(213, 0, 28, 0.35);
+    }
+
+    .badge-other {
+      background: rgba(199, 205, 214, 0.1);
+      color: var(--silver-accent);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .table-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .pagination-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-page {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-page:hover:not(:disabled) {
+      border-color: var(--porsche-red);
+      background: var(--porsche-red);
+      color: #fff;
+    }
+
+    .btn-page:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      padding: 20px 0;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Racing Stripe -->
+  <div class="top-accent-line"></div>
+
+  <!-- Sticky Header -->
+  <header>
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="crest-badge" aria-hidden="true">
+          <div class="crest-cell-black"></div>
+          <div class="crest-cell-red"></div>
+          <div class="crest-cell-silver"></div>
+          <div class="crest-cell-black"></div>
+        </div>
+        <div>
+          <div class="brand-wordmark">PORSCHE</div>
+          <div class="brand-subtitle">Sales Analytics &amp; Performance Telemetry</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill tabular-nums" id="datasetStatusBadge">
+          <span class="status-dot"></span>
+          <span>100 Registros · Base Tratada</span>
+        </div>
+        <button type="button" class="btn-reset" id="resetAllBtn" title="Limpar todos os filtros">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Limpar Filtros</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. TOP INDICATORS (3 KPIs) -->
+    <section class="kpi-grid" aria-label="Indicadores Principais de Vendas">
+      <!-- Total de vendas -->
+      <article class="card kpi-card highlight">
+        <div class="kpi-header">
+          <span class="kpi-label">Total de Vendas</span>
+          <span class="kpi-tag red">Volume</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiTotalSales">100</div>
+        <div class="kpi-sub">
+          <span id="kpiDeliveredInfo" class="tabular-nums">36 entregues</span>
+          <span id="kpiShareInfo" class="tabular-nums">100% da base</span>
+        </div>
+      </article>
+
+      <!-- Receita total -->
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Receita Total</span>
+          <span class="kpi-tag">USD</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiTotalRevenue">$12,827,800.50</div>
+        <div class="kpi-sub">
+          <span>Receita consolidada</span>
+          <span id="kpiMaxSaleInfo" class="tabular-nums">Pico: $286,500</span>
+        </div>
+      </article>
+
+      <!-- Ticket médio -->
+      <article class="card kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Ticket Médio</span>
+          <span class="kpi-tag">AVG / UN</span>
+        </div>
+        <div class="kpi-value tabular-nums" id="kpiAvgTicket">$128,278.01</div>
+        <div class="kpi-sub">
+          <span>Valor médio por unidade</span>
+          <span id="kpiAvgMileageInfo" class="tabular-nums">Odômetro méd.: 12.904 mi</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. INTERACTIVE FILTERS -->
+    <section class="card filter-card" aria-label="Filtros de Segmentação">
+      <div class="filter-top">
+        <div class="section-eyebrow">
+          <span class="eyebrow-bar"></span>
+          <span>Filtros Dinâmicos</span>
+        </div>
+        <div class="filter-meta">
+          <span id="activeFilterSummary" class="tabular-nums">Nenhum filtro aplicado · Exibindo 100 vendas</span>
+          <button type="button" class="clear-link" id="resetInlineBtn">Resetar</button>
+        </div>
+      </div>
+
+      <div class="filters-grid">
+        <!-- Filtro Modelo -->
+        <div class="filter-group">
+          <label for="filterModel" class="filter-label">Modelo</label>
+          <select id="filterModel" class="porsche-select">
+            <option value="ALL">Todos os Modelos</option>
+          </select>
+        </div>
+
+        <!-- Filtro Estado -->
+        <div class="filter-group">
+          <label for="filterState" class="filter-label">Estado</label>
+          <select id="filterState" class="porsche-select">
+            <option value="ALL">Todos os Estados</option>
+          </select>
+        </div>
+
+        <!-- Filtro Ano -->
+        <div class="filter-group">
+          <label for="filterYear" class="filter-label">Ano</label>
+          <select id="filterYear" class="porsche-select">
+            <option value="ALL">Todos os Anos</option>
+          </select>
+        </div>
+
+        <!-- Filtro Método de Pagamento -->
+        <div class="filter-group">
+          <label for="filterPayment" class="filter-label">Método de Pagamento</label>
+          <select id="filterPayment" class="porsche-select">
+            <option value="ALL">Todos os Métodos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. THREE BUSINESS QUESTION CHARTS -->
+    <section class="charts-grid charts-grid-3col" aria-label="Análises de Negócio">
+      <!-- Pergunta 1: Qual modelo gera mais receita? (Gráfico de Barras) -->
+      <article class="card chart-card">
+        <div>
+          <span class="question-badge">Pergunta 01 · Receita por Modelo</span>
+          <h2 class="chart-title">Qual modelo gera mais receita?</h2>
+          <p class="chart-subtitle">Receita acumulada (USD) por modelo em ordem decrescente</p>
+          <div class="leader-banner">
+            <span class="leader-banner-label">Modelo Líder</span>
+            <span class="leader-banner-val tabular-nums" id="leaderModelText">—</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="modelRevenueChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Pergunta 2: Quais estados possuem mais vendas? (Gráfico de Barras) -->
+      <article class="card chart-card">
+        <div>
+          <span class="question-badge">Pergunta 02 · Volume por Estado</span>
+          <h2 class="chart-title">Quais estados possuem mais vendas?</h2>
+          <p class="chart-subtitle">Quantidade de veículos vendidos por estado (ordem decrescente)</p>
+          <div class="leader-banner">
+            <span class="leader-banner-label">Estado Líder</span>
+            <span class="leader-banner-val tabular-nums" id="leaderStateText">—</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="stateSalesChart"></canvas>
+        </div>
+      </article>
+
+      <!-- Pergunta 3: Qual método de pagamento é mais utilizado? (Gráfico de Pizza) -->
+      <article class="card chart-card">
+        <div>
+          <span class="question-badge">Pergunta 03 · Métodos de Pagamento</span>
+          <h2 class="chart-title">Qual método de pagamento é mais utilizado?</h2>
+          <p class="chart-subtitle">Participação percentual e contagem de vendas por método</p>
+          <div class="leader-banner">
+            <span class="leader-banner-label">Método Líder</span>
+            <span class="leader-banner-val tabular-nums" id="leaderPaymentText">—</span>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="paymentPieChart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- 4. FILTERED SALES TABLE -->
+    <section class="card table-card" aria-label="Registros de Vendas Filtrados">
+      <div class="table-header-row">
+        <div>
+          <div class="section-eyebrow" style="margin-bottom: 4px;">
+            <span class="eyebrow-bar"></span>
+            <span>Detalhamento Operacional</span>
+          </div>
+          <h2 class="chart-title">Vendas Filtradas</h2>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            type="text"
+            id="tableSearch"
+            class="search-input"
+            placeholder="Buscar cliente, cidade, modelo..."
+            aria-label="Buscar nas vendas filtradas"
+          />
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Modelo</th>
+              <th>Ano</th>
+              <th>Estado</th>
+              <th>Cidade</th>
+              <th>Pagamento</th>
+              <th>Cliente</th>
+              <th>Status</th>
+              <th style="text-align: right;">Valor (USD)</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tableEmptyState" class="empty-state" style="display: none;">
+        Nenhum registro encontrado para os filtros selecionados. Clique em <strong>Limpar Filtros</strong> para restaurar a base completa.
+      </div>
+
+      <div class="table-footer">
+        <span id="tablePaginationInfo" class="tabular-nums">Mostrando 0 de 0 registros</span>
+        <div class="pagination-btns">
+          <button type="button" class="btn-page" id="prevPageBtn">Anterior</button>
+          <span id="tablePageLabel" class="tabular-nums" style="padding: 0 6px; font-weight: 700; color: var(--text-primary);">1 / 1</span>
+          <button type="button" class="btn-page" id="nextPageBtn">Próxima</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span><strong>PORSCHE</strong> Sales Intelligence · Base Embutida (100 registros auditados)</span>
+      <span>Dashboard interativo em HTML5, CSS3 &amp; JavaScript</span>
+    </div>
+  </footer>
+
+  <script>
+    // ========================================================================
+    // 1. EMBEDDED DATASET (100 RECORDS FROM base_tratada.xlsx)
+    // ========================================================================
+    const SALES_DATA = [
+      {"id":6,"dt":"INVALID","sy":"N/A","cust":"Michael Adams","mod":"718 Cayman","yr":2022,"pr":79500.0,"mi":9800,"pay":"Credit Card","city":"Boston","st":"MA","sp":"Kevin","status":"Delivered"},
+      {"id":7,"dt":"2024-03-14","sy":"2024","cust":"Sophia Miller","mod":"911 Turbo S","yr":2024,"pr":235000.0,"mi":1200,"pay":"Wire Transfer","city":"Seattle","st":"WA","sp":"Amanda Scott","status":"Delivered"},
+      {"id":8,"dt":"2024-04-18","sy":"2024","cust":"Daniel-Jones","mod":"Cayenne Coupe","yr":2023,"pr":112750.0,"mi":6400,"pay":"Financing","city":"Austin","st":"TX","sp":"Brian Hall","status":"In Transit"},
+      {"id":9,"dt":"INVALID","sy":"N/A","cust":"Olivia Brown","mod":"Macan S","yr":2021,"pr":68900.0,"mi":28,"pay":"Cash","city":"Denver","st":"CO","sp":"Jessica","status":"Pending"},
+      {"id":10,"dt":"2024-05-22","sy":"2024","cust":"Ethan Wilson","mod":"Taycan 4s","yr":2024,"pr":121000.0,"mi":0,"pay":"Bank Transfer","city":"Los Angeles","st":"CA","sp":"Thomas King","status":"Delivered"},
+      {"id":11,"dt":"2024-08-06","sy":"2024","cust":"Ava Martinez","mod":"Panamera 4","yr":2023,"pr":104500.0,"mi":14500,"pay":"Credit Card","city":"Miami","st":"FL","sp":"Lisa Ray","status":"Cancelled"},
+      {"id":12,"dt":"2024-07-11","sy":"2024","cust":"Noah Davis","mod":"911 Carrera S","yr":2020,"pr":96300.0,"mi":41000,"pay":"Lease","city":"New York","st":"NY","sp":"Mark Evans","status":"Delivered"},
+      {"id":13,"dt":"INVALID","sy":"N/A","cust":"Isabella Garcia","mod":"Cayenne E-Hybrid","yr":2022,"pr":89750.0,"mi":11744,"pay":"Bank Wire","city":"San Diego","st":"CA","sp":"Nancy Reed","status":"Pending Approval"},
+      {"id":14,"dt":"2024-08-19","sy":"2024","cust":"Liam Rodriguez","mod":"718 Boxster","yr":2021,"pr":73500.0,"mi":22300,"pay":"Debit Card","city":"Chicago","st":"IL","sp":"George Bell","status":"Shipped"},
+      {"id":15,"dt":"2024-09-02","sy":"2024","cust":"Mia Hernandez","mod":"Macan Gts","yr":2024,"pr":95000.0,"mi":3500,"pay":"Financing","city":"Phoenix","st":"AZ","sp":"Helen Brooks","status":"In Transit"},
+      {"id":16,"dt":"2024-09-17","sy":"2024","cust":"James Lopez","mod":"Taycan Turbo","yr":2023,"pr":153200.5,"mi":11,"pay":"ACH Payment","city":"Dallas","st":"TX","sp":"Samuel Price","status":"Delivered"},
+      {"id":17,"dt":"INVALID","sy":"N/A","cust":"Charlotte Young","mod":"911 Gt3","yr":2024,"pr":241000.0,"mi":750,"pay":"Wire Transfer","city":"Las Vegas","st":"NV","sp":"Peter Ford","status":"Pending"},
+      {"id":18,"dt":"2024-05-11","sy":"2024","cust":"Benjamin Allen","mod":"Panamera Turbo S","yr":2022,"pr":132000.0,"mi":19250,"pay":"Cash","city":"San Jose","st":"CA","sp":"Angela Green","status":"Delivered"},
+      {"id":19,"dt":"2024-12-12","sy":"2024","cust":"Amelia King","mod":"Cayenne Turbo Gt","yr":2024,"pr":188000.0,"mi":2100,"pay":"Crypto Payment","city":"Houston","st":"TX","sp":"Victor Stone","status":"Awaiting Delivery"},
+      {"id":20,"dt":"2024-12-25","sy":"2024","cust":"Lucas Wright","mod":"911 Carrera Cabriolet","yr":2023,"pr":127800.0,"mi":12000,"pay":"Credit Card","city":"Atlanta","st":"GA","sp":"Rachel Turner","status":"Delivered"},
+      {"id":21,"dt":"2025-01-06","sy":"2025","cust":"Harper Scott","mod":"Macan","yr":2021,"pr":58900.0,"mi":33700,"pay":"Bank Transfer","city":"Orlando","st":"FL","sp":"Chris Moore","status":"Pending"},
+      {"id":22,"dt":"INVALID","sy":"N/A","cust":"Henry Torres","mod":"718 Spyder Rs","yr":2024,"pr":164000.0,"mi":900,"pay":"Finance","city":"Portland","st":"OR","sp":"Laura Hill","status":"In Transit"},
+      {"id":23,"dt":"2025-02-14","sy":"2025","cust":"Evelyn Nguyen","mod":"Taycan Cross Turismo","yr":2023,"pr":118500.0,"mi":7800,"pay":"Wire","city":"Charlotte","st":"NC","sp":"Martin Young","status":"Delivered"},
+      {"id":24,"dt":"INVALID","sy":"N/A","cust":"Alexander Flores","mod":"Cayenne S","yr":2022,"pr":91300.0,"mi":16000,"pay":"Credit Card Payment","city":"Nashville","st":"TN","sp":"Diana Cooper","status":"Pending"},
+      {"id":25,"dt":"2025-03-21","sy":"2025","cust":"Abigail Carter","mod":"911 Targa 4s","yr":2024,"pr":158750.0,"mi":2500,"pay":"Leasing","city":"Minneapolis","st":"MN","sp":"Steve Gray","status":"Delivered"},
+      {"id":26,"dt":"2025-03-28","sy":"2025","cust":"Jack Mitchell","mod":"Panamera","yr":2020,"pr":72000.0,"mi":49000,"pay":"Bank Transfer","city":"Philadelphia","st":"PA","sp":"Olivia Ross","status":"Cancelled"},
+      {"id":27,"dt":"2025-04-09","sy":"2025","cust":"Emily Perez","mod":"Macan Electric","yr":2025,"pr":86500.0,"mi":0,"pay":"Wire Transfer","city":"San Antonio","st":"TX","sp":"Patrick Wood","status":"Delivered"},
+      {"id":28,"dt":"INVALID","sy":"N/A","cust":"William Roberts","mod":"911 Dakar","yr":2024,"pr":270000.0,"mi":1050,"pay":"Cash Payment","city":"Salt Lake City","st":"UT","sp":"Karen Diaz","status":"Awaiting Pickup"},
+      {"id":29,"dt":"2025-05-12","sy":"2025","cust":"Sofia Turner","mod":"Taycan Gts","yr":2023,"pr":139000.0,"mi":6250,"pay":"Financing","city":"Raleigh","st":"NC","sp":"Justin Cox","status":"In Transit"},
+      {"id":30,"dt":"2025-06-18","sy":"2025","cust":"Mason Phillips","mod":"Cayenne","yr":2021,"pr":76800.0,"mi":38400,"pay":"Credit","city":"Detroit","st":"MI","sp":"Betty Ward","status":"Delivered"},
+      {"id":31,"dt":"INVALID","sy":"N/A","cust":"Ella Campbell","mod":"718 Cayman Gt4 Rs","yr":2024,"pr":173600.0,"mi":400,"pay":"Wire Transfer","city":"Columbus","st":"OH","sp":"Gary Reed","status":"Pending"},
+      {"id":32,"dt":"2025-07-07","sy":"2025","cust":"Logan Parker","mod":"911 Carrera Gts","yr":2022,"pr":119900.0,"mi":13600,"pay":"Cash Payment","city":"Indianapolis","st":"IN","sp":"Maria Foster","status":"Delivered"},
+      {"id":33,"dt":"2025-07-22","sy":"2025","cust":"Grace Evans","mod":"Panamera 4 E-Hybrid","yr":2023,"pr":109250.0,"mi":8900,"pay":"Lease Plan","city":"Fort Worth","st":"TX","sp":"Harold Bennett","status":"In Transit"},
+      {"id":34,"dt":"2025-08-14","sy":"2025","cust":"Jacob Edwards","mod":"Macan T","yr":2022,"pr":82000.0,"mi":21750,"pay":"Bank Wire","city":"Jacksonville","st":"FL","sp":"Teresa Cook","status":"Delivered"},
+      {"id":35,"dt":"2025-09-01","sy":"2025","cust":"Victoria Collins","mod":"Taycan Turbo S","yr":2025,"pr":214000.0,"mi":0,"pay":"Crypto Payment","city":"San Diego","st":"CA","sp":"Frank Morgan","status":"Pending Review"},
+      {"id":36,"dt":"INVALID","sy":"N/A","cust":"Andrew Simmons","mod":"911 Carrera","yr":2024,"pr":124500.0,"mi":4800,"pay":"Credit Card","city":"Tampa","st":"FL","sp":"Natalie","status":"Delivered"},
+      {"id":37,"dt":"2025-09-18","sy":"2025","cust":"Chloe Bennett","mod":"Cayenne S","yr":2023,"pr":98200.0,"mi":12200,"pay":"Bank Transfer","city":"Sacramento","st":"CA","sp":"Eric Woods","status":"Pending"},
+      {"id":38,"dt":"2025-10-04","sy":"2025","cust":"Ryan-Cooper","mod":"Macan","yr":2022,"pr":67500.0,"mi":24100,"pay":"Financing","city":"Cleveland","st":"OH","sp":"Patricia Fox","status":"Delivered"},
+      {"id":39,"dt":"2025-10-12","sy":"2025","cust":"Hannah Reed","mod":"Taycan","yr":2025,"pr":116900.0,"mi":0,"pay":"Wire Transfer","city":"Milwaukee","st":"WI","sp":"Alan Price","status":"In Transit"},
+      {"id":40,"dt":"2025-10-29","sy":"2025","cust":"Dylan Parker","mod":"Panamera 4s","yr":2024,"pr":112000.0,"mi":9,"pay":"Cash Payment","city":"Kansas City","st":"MO","sp":"Sandra Hill","status":"Delivered"},
+      {"id":41,"dt":"2025-02-11","sy":"2025","cust":"Lily Coleman","mod":"718 Boxster","yr":2021,"pr":74000.0,"mi":31000,"pay":"Debit Card","city":"Omaha","st":"NE","sp":"Victor Lee","status":"Cancelled"},
+      {"id":42,"dt":"2025-11-16","sy":"2025","cust":"Nathan Hughes","mod":"911 Turbo","yr":2024,"pr":198300.0,"mi":2400,"pay":"Wire Transfer","city":"Albuquerque","st":"NM","sp":"Monica","status":"Awaiting Delivery"},
+      {"id":43,"dt":"INVALID","sy":"N/A","cust":"Zoe Foster","mod":"Cayenne Coupe","yr":2023,"pr":103750.0,"mi":6773,"pay":"Bank Wire","city":"Tucson","st":"AZ","sp":"Gregory Adams","status":"Pending Approval"},
+      {"id":44,"dt":"INVALID","sy":"N/A","cust":"Caleb Ward","mod":"Macan Gts","yr":2024,"pr":93600.0,"mi":5800,"pay":"Financing","city":"Fresno","st":"CA","sp":"Laura West","status":"Shipped"},
+      {"id":45,"dt":"2025-12-07","sy":"2025","cust":"Stella Brooks","mod":"Taycan 4s","yr":2025,"pr":129000.0,"mi":0,"pay":"ACH Payment","city":"Virginia Beach","st":"VA","sp":"Henry King","status":"In Transit"},
+      {"id":46,"dt":"2025-12-22","sy":"2025","cust":"Owen Bryant","mod":"Panamera Turbo","yr":2022,"pr":136000.0,"mi":18400,"pay":"Credit Card","city":"Colorado Springs","st":"CO","sp":"Amber Clark","status":"Delivered"},
+      {"id":47,"dt":"INVALID","sy":"N/A","cust":"Nora Simmons","mod":"911 Gt3 Rs","yr":2024,"pr":286500.0,"mi":700,"pay":"Wire Transfer","city":"Arlington","st":"TX","sp":"Peter Lane","status":"Pending"},
+      {"id":48,"dt":"2026-01-08","sy":"2026","cust":"Isaac Butler","mod":"Cayenne E-Hybrid","yr":2023,"pr":92800.0,"mi":15000,"pay":"Lease","city":"Bakersfield","st":"CA","sp":"Grace Morris","status":"Delivered"},
+      {"id":49,"dt":"2026-01-15","sy":"2026","cust":"Leah Henderson","mod":"Macan T","yr":2022,"pr":72400.0,"mi":19750,"pay":"Cash","city":"Mesa","st":"AZ","sp":"Kyle Perry","status":"Awaiting Pickup"},
+      {"id":50,"dt":"2026-01-28","sy":"2026","cust":"Christian Bailey","mod":"Taycan Turbo","yr":2025,"pr":158500.0,"mi":3200,"pay":"Crypto Payment","city":"Atlanta","st":"GA","sp":"Megan Reed","status":"Delivered"},
+      {"id":51,"dt":"2026-02-03","sy":"2026","cust":"Audrey Russell","mod":"718 Cayman","yr":2021,"pr":69900.0,"mi":27600,"pay":"Bank Transfer","city":"Long Beach","st":"CA","sp":"Carl Simmons","status":"Pending"},
+      {"id":52,"dt":"INVALID","sy":"N/A","cust":"Hunter Griffin","mod":"911 Targa 4","yr":2024,"pr":141250.0,"mi":2100,"pay":"Finance","city":"Oakland","st":"CA","sp":"Linda Cole","status":"In Transit"},
+      {"id":53,"dt":"2026-02-19","sy":"2026","cust":"Scarlett Diaz","mod":"Panamera","yr":2020,"pr":71500.0,"mi":52000,"pay":"Wire","city":"Tulsa","st":"OK","sp":"Martin Brooks","status":"Delivered"},
+      {"id":54,"dt":"2026-02-25","sy":"2026","cust":"Eli Jenkins","mod":"Cayenne Turbo","yr":2023,"pr":146800.0,"mi":11300,"pay":"Credit Card Payment","city":"Wichita","st":"KS","sp":"Diana Long","status":"Pending"},
+      {"id":55,"dt":"2026-03-01","sy":"2026","cust":"Madison Powell","mod":"Macan Electric","yr":2025,"pr":89700.0,"mi":0,"pay":"Leasing","city":"New Orleans","st":"LA","sp":"Steve Ross","status":"Delivered"},
+      {"id":56,"dt":"2026-03-14","sy":"2026","cust":"Adrian Sanders","mod":"911 Carrera S","yr":2022,"pr":104600.0,"mi":15900,"pay":"Bank Transfer","city":"Honolulu","st":"HI","sp":"Olivia Cruz","status":"Cancelled"},
+      {"id":57,"dt":"INVALID","sy":"N/A","cust":"Penelope Barnes","mod":"Taycan Gts","yr":2024,"pr":142000.0,"mi":6600,"pay":"Wire Transfer","city":"Anaheim","st":"CA","sp":"Patrick Wood","status":"Delivered"},
+      {"id":58,"dt":"2026-04-08","sy":"2026","cust":"Nolan Fisher","mod":"Cayenne","yr":2021,"pr":78400.0,"mi":40250,"pay":"Cash","city":"Henderson","st":"NV","sp":"Karen Stone","status":"Awaiting Review"},
+      {"id":59,"dt":"INVALID","sy":"N/A","cust":"Layla Marshall","mod":"718 Spyder Rs","yr":2025,"pr":169000.0,"mi":850,"pay":"Financing","city":"Lexington","st":"KY","sp":"Justin Fox","status":"In Transit"},
+      {"id":60,"dt":"2026-04-21","sy":"2026","cust":"Gabriel Owens","mod":"911 Dakar","yr":2024,"pr":268900.0,"mi":1400,"pay":"Credit","city":"Riverside","st":"CA","sp":"Betty James","status":"Delivered"},
+      {"id":61,"dt":"2026-04-29","sy":"2026","cust":"Victoria Hart","mod":"Panamera 4","yr":2023,"pr":101300.0,"mi":12700,"pay":"Wire Transfer","city":"Corpus Christi","st":"TX","sp":"Gary Price","status":"Pending"},
+      {"id":62,"dt":"2026-05-05","sy":"2026","cust":"Julian Stone","mod":"Macan S","yr":2021,"pr":66750.0,"mi":29800,"pay":"Cash Payment","city":"St. Louis","st":"MO","sp":"Maria Green","status":"Delivered"},
+      {"id":63,"dt":"2026-05-14","sy":"2026","cust":"Brooklyn Webb","mod":"Taycan Cross Turismo","yr":2024,"pr":127900.0,"mi":7500,"pay":"Lease Plan","city":"Pittsburgh","st":"PA","sp":"Harold Young","status":"In Transit"},
+      {"id":64,"dt":"2026-05-23","sy":"2026","cust":"Aaron Kim","mod":"Cayenne Turbo Gt","yr":2025,"pr":200000.0,"mi":1950,"pay":"Bank Wire","city":"Cincinnati","st":"OH","sp":"Teresa Ward","status":"Delivered"},
+      {"id":65,"dt":"2026-06-02","sy":"2026","cust":"Claire Watson","mod":"911 Carrera Cabriolet","yr":2023,"pr":132000.0,"mi":8800,"pay":"Crypto Payment","city":"Anchorage","st":"AK","sp":"Frank Reed","status":"Pending Review"},
+      {"id":66,"dt":"2026-06-15","sy":"2026","cust":"Sebastian Brooks","mod":"718 Cayman Gt4 Rs","yr":2024,"pr":176400.0,"mi":600,"pay":"Credit Card","city":"Plano","st":"TX","sp":"Angela Moore","status":"Delivered"},
+      {"id":67,"dt":"INVALID","sy":"N/A","cust":"Bella Ramirez","mod":"Panamera 4 E-Hybrid","yr":2022,"pr":108500.0,"mi":16200,"pay":"Bank Transfer","city":"Newark","st":"NJ","sp":"Rachel West","status":"Cancelled"},
+      {"id":68,"dt":"2026-07-07","sy":"2026","cust":"Miles Peterson","mod":"Macan","yr":2021,"pr":59000.0,"mi":36000,"pay":"Financing","city":"Greensboro","st":"NC","sp":"Thomas Fox","status":"Awaiting Delivery"},
+      {"id":69,"dt":"2026-07-20","sy":"2026","cust":"Skylar Rogers","mod":"Taycan Turbo S","yr":2025,"pr":218000.0,"mi":0,"pay":"Wire Transfer","city":"Lincoln","st":"NE","sp":"Lisa Dunn","status":"Pending"},
+      {"id":70,"dt":"INVALID","sy":"N/A","cust":"Dominic Kelly","mod":"Cayenne S","yr":2024,"pr":99950.0,"mi":5300,"pay":"Debit Card","city":"Jersey City","st":"NJ","sp":"Brian Allen","status":"Delivered"},
+      {"id":71,"dt":"2026-04-08","sy":"2026","cust":"Lucy Howard","mod":"911 Carrera Gts","yr":2024,"pr":121750.0,"mi":5872,"pay":"Credit Card","city":"Chandler","st":"AZ","sp":"George Hall","status":"Delivered"},
+      {"id":72,"dt":"2026-08-18","sy":"2026","cust":"Everett Cox","mod":"718 Boxster Gts","yr":2023,"pr":91500.0,"mi":13300,"pay":"Lease","city":"Reno","st":"NV","sp":"Helen King","status":"Shipped"},
+      {"id":73,"dt":"2026-08-31","sy":"2026","cust":"Maya Rivera","mod":"Panamera Turbo S","yr":2022,"pr":134000.0,"mi":20100,"pay":"Wire","city":"Buffalo","st":"NY","sp":"Samuel Price","status":"In Transit"},
+      {"id":74,"dt":"2026-09-09","sy":"2026","cust":"Connor Ward","mod":"Macan Gts","yr":2024,"pr":96800.0,"mi":0,"pay":"ACH Payment","city":"Durham","st":"NC","sp":"Peter Ford","status":"Delivered"},
+      {"id":75,"dt":"2026-09-17","sy":"2026","cust":"Eliana Bell","mod":"Taycan 4s","yr":2025,"pr":131600.0,"mi":2900,"pay":"Bank Wire","city":"Laredo","st":"TX","sp":"Angela Green","status":"Pending Approval"},
+      {"id":76,"dt":"2026-09-28","sy":"2026","cust":"Cameron Murphy","mod":"Cayenne E-Hybrid","yr":2023,"pr":94300.0,"mi":13100,"pay":"Cash Payment","city":"Madison","st":"WI","sp":"Victor Stone","status":"Delivered"},
+      {"id":77,"dt":"2026-10-06","sy":"2026","cust":"Ariana Cook","mod":"911 Turbo S","yr":2025,"pr":242000.0,"mi":1100,"pay":"Crypto Payment","city":"Lubbock","st":"TX","sp":"Rachel Turner","status":"Awaiting Pickup"},
+      {"id":78,"dt":"2026-10-16","sy":"2026","cust":"Wesley Morgan","mod":"718 Cayman S","yr":2022,"pr":82750.0,"mi":22500,"pay":"Credit Card Payment","city":"Toledo","st":"OH","sp":"Chris Moore","status":"Cancelled"},
+      {"id":79,"dt":"2026-10-29","sy":"2026","cust":"Naomi Peterson","mod":"Macan Electric","yr":2026,"pr":91300.0,"mi":0,"pay":"Wire Transfer","city":"Irvine","st":"CA","sp":"Laura Hill","status":"Delivered"},
+      {"id":80,"dt":"2026-11-03","sy":"2026","cust":"Jason Perry","mod":"Panamera","yr":2021,"pr":79900.0,"mi":44800,"pay":"Finance","city":"Garland","st":"TX","sp":"Martin Young","status":"Pending"},
+      {"id":81,"dt":"INVALID","sy":"N/A","cust":"Riley Flores","mod":"Cayenne Coupe","yr":2024,"pr":111000.0,"mi":6700,"pay":"Bank Transfer","city":"Irving","st":"TX","sp":"Diana Cooper","status":"In Transit"},
+      {"id":82,"dt":"2026-12-11","sy":"2026","cust":"Hazel Long","mod":"911 Targa 4s","yr":2023,"pr":156500.0,"mi":4200,"pay":"Cash Payment","city":"Chesapeake","st":"VA","sp":"Steve Gray","status":"Delivered"},
+      {"id":83,"dt":"2026-12-24","sy":"2026","cust":"Easton Bailey","mod":"Taycan","yr":2025,"pr":119900.0,"mi":1250,"pay":"Leasing","city":"Scottsdale","st":"AZ","sp":"Olivia Ross","status":"Pending"},
+      {"id":84,"dt":"INVALID","sy":"N/A","cust":"Aurora Cooper","mod":"Macan T","yr":2022,"pr":73200.0,"mi":18600,"pay":"Bank Wire","city":"Norfolk","st":"VA","sp":"Patrick Wood","status":"Delivered"},
+      {"id":85,"dt":"2026-12-28","sy":"2026","cust":"Colton Richardson","mod":"911 Gt3","yr":2024,"pr":224000.0,"mi":3000,"pay":"Wire Transfer","city":"Boise","st":"ID","sp":"Karen Diaz","status":"Awaiting Delivery"},
+      {"id":86,"dt":"2027-01-15","sy":"2027","cust":"Mason Stewart","mod":"911 Carrera","yr":2024,"pr":126900.0,"mi":7200,"pay":"Credit Card","city":"Orlando","st":"FL","sp":"Kevin Brown","status":"Delivered"},
+      {"id":87,"dt":"2027-01-29","sy":"2027","cust":"Harper Reed","mod":"Cayenne","yr":2023,"pr":84500.0,"mi":21400,"pay":"Bank Transfer","city":"San Jose","st":"CA","sp":"Amanda Lee","status":"Pending"},
+      {"id":88,"dt":"2027-02-11","sy":"2027","cust":"Tyler-Morris","mod":"Macan S","yr":2022,"pr":69800.0,"mi":26300,"pay":"Financing","city":"Tampa","st":"FL","sp":"Brian Hall","status":"Delivered"},
+      {"id":89,"dt":"INVALID","sy":"N/A","cust":"Natalie Brooks","mod":"Taycan 4s","yr":2025,"pr":132700.0,"mi":0,"pay":"Wire Transfer","city":"Denver","st":"CO","sp":"Jessica White","status":"In Transit"},
+      {"id":90,"dt":"2027-03-05","sy":"2027","cust":"Brandon Parker","mod":"Panamera","yr":2021,"pr":81000.0,"mi":42,"pay":"Cash Payment","city":"Austin","st":"TX","sp":"Thomas King","status":"Delivered"},
+      {"id":91,"dt":"2027-03-18","sy":"2027","cust":"Lauren Foster","mod":"718 Cayman","yr":2023,"pr":78900.0,"mi":17500,"pay":"Debit Card","city":"Seattle","st":"WA","sp":"Victor Lee","status":"Cancelled"},
+      {"id":92,"dt":"2027-04-02","sy":"2027","cust":"Adam Hughes","mod":"911 Turbo S","yr":2026,"pr":249300.0,"mi":900,"pay":"Wire Transfer","city":"Boston","st":"MA","sp":"Monica Green","status":"Awaiting Delivery"},
+      {"id":93,"dt":"INVALID","sy":"N/A","cust":"Julia Coleman","mod":"Cayenne Coupe","yr":2024,"pr":108750.0,"mi":5530,"pay":"Bank Wire","city":"Phoenix","st":"AZ","sp":"Gregory Adams","status":"Pending Approval"},
+      {"id":94,"dt":"INVALID","sy":"N/A","cust":"Caleb Simmons","mod":"Macan Electric","yr":2026,"pr":92600.0,"mi":0,"pay":"Financing","city":"Chicago","st":"IL","sp":"Laura West","status":"Shipped"},
+      {"id":95,"dt":"2027-05-12","sy":"2027","cust":"Ariana Price","mod":"Taycan Turbo","yr":2025,"pr":164000.0,"mi":0,"pay":"ACH Payment","city":"Dallas","st":"TX","sp":"Henry King","status":"In Transit"},
+      {"id":96,"dt":"2027-05-27","sy":"2027","cust":"Owen Rivera","mod":"Panamera 4s","yr":2024,"pr":119000.0,"mi":13400,"pay":"Credit Card","city":"San Francisco","st":"CA","sp":"Amber Clark","status":"Delivered"},
+      {"id":97,"dt":"INVALID","sy":"N/A","cust":"Nora Bennett","mod":"911 Gt3","yr":2026,"pr":232500.0,"mi":1700,"pay":"Wire Transfer","city":"Las Vegas","st":"NV","sp":"Peter Lane","status":"Pending"},
+      {"id":98,"dt":"2027-06-18","sy":"2027","cust":"Isaac Turner","mod":"Cayenne E-Hybrid","yr":2023,"pr":96800.0,"mi":14000,"pay":"Lease","city":"Charlotte","st":"NC","sp":"Grace Morris","status":"Delivered"},
+      {"id":99,"dt":"2027-07-03","sy":"2027","cust":"Leah Scott","mod":"Macan T","yr":2022,"pr":74400.0,"mi":20750,"pay":"Cash","city":"Mesa","st":"AZ","sp":"Kyle Perry","status":"Awaiting Pickup"},
+      {"id":100,"dt":"2027-07-22","sy":"2027","cust":"Christian Bailey","mod":"Taycan Gts","yr":2025,"pr":148500.0,"mi":5200,"pay":"Crypto Payment","city":"Atlanta","st":"GA","sp":"Megan Reed","status":"Delivered"},
+      {"id":101,"dt":"2027-08-08","sy":"2027","cust":"Audrey Russell","mod":"718 Boxster","yr":2021,"pr":71900.0,"mi":29600,"pay":"Bank Transfer","city":"Long Beach","st":"CA","sp":"Carl Simmons","status":"Pending"},
+      {"id":102,"dt":"INVALID","sy":"N/A","cust":"Hunter Griffin","mod":"911 Targa 4","yr":2024,"pr":143250.0,"mi":3100,"pay":"Finance","city":"Oakland","st":"CA","sp":"Linda Cole","status":"In Transit"},
+      {"id":103,"dt":"2027-09-19","sy":"2027","cust":"Scarlett Diaz","mod":"Panamera Turbo","yr":2020,"pr":137500.0,"mi":48000,"pay":"Wire","city":"Tulsa","st":"OK","sp":"Martin Brooks","status":"Delivered"},
+      {"id":104,"dt":"2027-09-25","sy":"2027","cust":"Eli Jenkins","mod":"Cayenne Turbo Gt","yr":2025,"pr":204800.0,"mi":3300,"pay":"Credit Card Payment","city":"Wichita","st":"KS","sp":"Diana Long","status":"Pending"},
+      {"id":105,"dt":"2027-10-01","sy":"2027","cust":"Madison Powell","mod":"911 Dakar","yr":2024,"pr":271700.0,"mi":1050,"pay":"Leasing","city":"New Orleans","st":"LA","sp":"Steve Ross","status":"Delivered"}
+    ];
+
+    // ========================================================================
+    // 2. STATE & CHART INSTANCES
+    // ========================================================================
+    const state = {
+      model: 'ALL',
+      st: 'ALL',
+      yr: 'ALL',
+      pay: 'ALL',
+      search: '',
+      page: 1,
+      pageSize: 8
+    };
+
+    const charts = {
+      modelRevenue: null,
+      stateSales: null,
+      paymentPie: null
+    };
+
+    // ========================================================================
+    // 3. FORMATTERS
+    // ========================================================================
+    function formatUSD(value) {
+      return '$' + Number(value || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatUSDCompact(value) {
+      if (value >= 1_000_000) {
+        return '$' + (value / 1_000_000).toFixed(2) + 'M';
+      }
+      if (value >= 1_000) {
+        return '$' + Math.round(value / 1_000).toLocaleString('en-US') + 'k';
+      }
+      return '$' + Math.round(value).toLocaleString('en-US');
+    }
+
+    // ========================================================================
+    // 4. POPULATE FILTER DROPDOWNS
+    // ========================================================================
+    function initFilters() {
+      const modelSelect = document.getElementById('filterModel');
+      const stateSelect = document.getElementById('filterState');
+      const yearSelect = document.getElementById('filterYear');
+      const paymentSelect = document.getElementById('filterPayment');
+
+      const models = [...new Set(SALES_DATA.map(d => d.mod))].sort((a, b) => a.localeCompare(b));
+      models.forEach(mod => {
+        const opt = document.createElement('option');
+        opt.value = mod;
+        opt.textContent = mod;
+        modelSelect.appendChild(opt);
+      });
+
+      const states = [...new Set(SALES_DATA.map(d => d.st))].sort((a, b) => a.localeCompare(b));
+      states.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        stateSelect.appendChild(opt);
+      });
+
+      const years = [...new Set(SALES_DATA.map(d => d.yr))].sort((a, b) => b - a);
+      years.forEach(yr => {
+        const opt = document.createElement('option');
+        opt.value = String(yr);
+        opt.textContent = String(yr);
+        yearSelect.appendChild(opt);
+      });
+
+      const payments = [...new Set(SALES_DATA.map(d => d.pay))].sort((a, b) => a.localeCompare(b));
+      payments.forEach(pay => {
+        const opt = document.createElement('option');
+        opt.value = pay;
+        opt.textContent = pay;
+        paymentSelect.appendChild(opt);
+      });
+    }
+
+    // ========================================================================
+    // 5. FILTERING LOGIC
+    // ========================================================================
+    function getFilteredRecords() {
+      return SALES_DATA.filter(item => {
+        if (state.model !== 'ALL' && item.mod !== state.model) return false;
+        if (state.st !== 'ALL' && item.st !== state.st) return false;
+        if (state.yr !== 'ALL' && String(item.yr) !== state.yr) return false;
+        if (state.pay !== 'ALL' && item.pay !== state.pay) return false;
+        return true;
+      });
+    }
+
+    function syncFilterStyles(filteredCount) {
+      const configs = [
+        { id: 'filterModel', active: state.model !== 'ALL' },
+        { id: 'filterState', active: state.st !== 'ALL' },
+        { id: 'filterYear', active: state.yr !== 'ALL' },
+        { id: 'filterPayment', active: state.pay !== 'ALL' }
+      ];
+
+      let activeFilters = 0;
+      configs.forEach(c => {
+        const el = document.getElementById(c.id);
+        if (c.active) {
+          el.classList.add('is-filtered');
+          activeFilters++;
+        } else {
+          el.classList.remove('is-filtered');
+        }
+      });
+
+      const summaryEl = document.getElementById('activeFilterSummary');
+      const badgeEl = document.getElementById('datasetStatusBadge').querySelector('span:last-child');
+
+      if (activeFilters === 0) {
+        summaryEl.textContent = `Nenhum filtro aplicado · Exibindo ${filteredCount} vendas`;
+        badgeEl.textContent = `${SALES_DATA.length} Registros · Base Tratada`;
+      } else {
+        summaryEl.textContent = `${activeFilters} filtro(s) ativo(s) · ${filteredCount} de ${SALES_DATA.length} vendas`;
+        badgeEl.textContent = `${filteredCount} de ${SALES_DATA.length} Registros Filtrados`;
+      }
+    }
+
+    // ========================================================================
+    // 6. UPDATE TOP KPIs
+    // ========================================================================
+    function updateKPIs(rows) {
+      const totalSales = rows.length;
+      const totalRevenue = rows.reduce((acc, r) => acc + r.pr, 0);
+      const avgTicket = totalSales > 0 ? totalRevenue / totalSales : 0;
+      const deliveredCount = rows.filter(r => r.status === 'Delivered').length;
+      const maxSale = totalSales > 0 ? Math.max(...rows.map(r => r.pr)) : 0;
+      const avgMileage = totalSales > 0 ? Math.round(rows.reduce((acc, r) => acc + r.mi, 0) / totalSales) : 0;
+      const sharePct = SALES_DATA.length > 0 ? ((totalSales / SALES_DATA.length) * 100).toFixed(0) : 0;
+
+      document.getElementById('kpiTotalSales').textContent = totalSales.toLocaleString('pt-BR');
+      document.getElementById('kpiDeliveredInfo').textContent = `${deliveredCount} entregues`;
+      document.getElementById('kpiShareInfo').textContent = `${sharePct}% da base`;
+
+      document.getElementById('kpiTotalRevenue').textContent = formatUSD(totalRevenue);
+      document.getElementById('kpiMaxSaleInfo').textContent = `Pico: ${formatUSDCompact(maxSale)}`;
+
+      document.getElementById('kpiAvgTicket').textContent = formatUSD(avgTicket);
+      document.getElementById('kpiAvgMileageInfo').textContent = `Odômetro méd.: ${avgMileage.toLocaleString('pt-BR')} mi`;
+    }
+
+    // ========================================================================
+    // 7. QUESTION 1 CHART: MODEL REVENUE (BAR CHART)
+    // ========================================================================
+    function renderModelRevenueChart(rows) {
+      const revenueByModel = {};
+      rows.forEach(r => {
+        revenueByModel[r.mod] = (revenueByModel[r.mod] || 0) + r.pr;
+      });
+
+      const sorted = Object.entries(revenueByModel).sort((a, b) => b[1] - a[1]);
+      const leaderEl = document.getElementById('leaderModelText');
+
+      if (sorted.length > 0) {
+        leaderEl.textContent = `${sorted[0][0]} (${formatUSDCompact(sorted[0][1])})`;
+      } else {
+        leaderEl.textContent = 'Sem dados';
+      }
+
+      // Show top 10 models so bars remain crisp and legible when many models are present
+      const topModels = sorted.slice(0, 10);
+      const labels = topModels.map(d => d[0]);
+      const values = topModels.map(d => d[1]);
+      const bgColors = values.map((_, idx) =>
+        idx === 0 ? '#d5001c' : 'rgba(199, 205, 214, 0.72)'
+      );
+      const borderColors = values.map((_, idx) =>
+        idx === 0 ? '#ff3b54' : '#c7cdd6'
+      );
+
+      const ctx = document.getElementById('modelRevenueChart').getContext('2d');
+      if (charts.modelRevenue) charts.modelRevenue.destroy();
+
+      charts.modelRevenue = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Receita (USD)',
+            data: values,
+            backgroundColor: bgColors,
+            borderColor: borderColors,
+            borderWidth: 1,
+            borderRadius: 4,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0e1014',
+              titleColor: '#ffffff',
+              bodyColor: '#e5e7eb',
+              borderColor: 'rgba(255,255,255,0.14)',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (ctx) => ` Receita: ${formatUSD(ctx.raw)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: {
+                color: '#9aa0ab',
+                font: { size: 11 },
+                callback: (v) => formatUSDCompact(v)
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: '#f5f6f8',
+                font: { size: 11, weight: '600' }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ========================================================================
+    // 8. QUESTION 2 CHART: SALES BY STATE (BAR CHART)
+    // ========================================================================
+    function renderStateSalesChart(rows) {
+      const salesByState = {};
+      rows.forEach(r => {
+        salesByState[r.st] = (salesByState[r.st] || 0) + 1;
+      });
+
+      const sorted = Object.entries(salesByState).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const leaderEl = document.getElementById('leaderStateText');
+
+      if (sorted.length > 0) {
+        const topCount = sorted[0][1];
+        const tiedStates = sorted.filter(s => s[1] === topCount).map(s => s[0]);
+        leaderEl.textContent = `${tiedStates.join(', ')} (${topCount} ${topCount === 1 ? 'venda' : 'vendas'})`;
+      } else {
+        leaderEl.textContent = 'Sem dados';
+      }
+
+      const topStates = sorted.slice(0, 10);
+      const labels = topStates.map(d => d[0]);
+      const values = topStates.map(d => d[1]);
+      const maxVal = values.length > 0 ? values[0] : 0;
+
+      const bgColors = values.map(v =>
+        v === maxVal && v > 0 ? '#d5001c' : 'rgba(245, 246, 248, 0.78)'
+      );
+      const borderColors = values.map(v =>
+        v === maxVal && v > 0 ? '#ff3b54' : '#f5f6f8'
+      );
+
+      const ctx = document.getElementById('stateSalesChart').getContext('2d');
+      if (charts.stateSales) charts.stateSales.destroy();
+
+      charts.stateSales = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Vendas',
+            data: values,
+            backgroundColor: bgColors,
+            borderColor: borderColors,
+            borderWidth: 1,
+            borderRadius: 4,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0e1014',
+              titleColor: '#ffffff',
+              bodyColor: '#e5e7eb',
+              borderColor: 'rgba(255,255,255,0.14)',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (ctx) => ` ${ctx.raw} ${ctx.raw === 1 ? 'venda' : 'vendas'}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#f5f6f8',
+                font: { size: 11, weight: '700' }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(255,255,255,0.06)' },
+              ticks: {
+                stepSize: 1,
+                color: '#9aa0ab',
+                font: { size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ========================================================================
+    // 9. QUESTION 3 CHART: PAYMENT METHOD SHARE (PIE CHART)
+    // ========================================================================
+    function renderPaymentPieChart(rows) {
+      const countByPayment = {};
+      rows.forEach(r => {
+        countByPayment[r.pay] = (countByPayment[r.pay] || 0) + 1;
+      });
+
+      const sorted = Object.entries(countByPayment).sort((a, b) => b[1] - a[1]);
+      const leaderEl = document.getElementById('leaderPaymentText');
+      const total = rows.length;
+
+      if (sorted.length > 0 && total > 0) {
+        const pct = ((sorted[0][1] / total) * 100).toFixed(1);
+        leaderEl.textContent = `${sorted[0][0]} (${sorted[0][1]} · ${pct}%)`;
+      } else {
+        leaderEl.textContent = 'Sem dados';
+      }
+
+      // Group into top 6 + "Outros" if more than 6 methods exist for clean pie legibility
+      let pieEntries = sorted;
+      if (sorted.length > 6) {
+        const top6 = sorted.slice(0, 6);
+        const otherSum = sorted.slice(6).reduce((acc, item) => acc + item[1], 0);
+        pieEntries = [...top6, ['Outros', otherSum]];
+      }
+
+      const labels = pieEntries.map(d => d[0]);
+      const values = pieEntries.map(d => d[1]);
+
+      const palette = [
+        '#d5001c', // Porsche Guard Red (Leader)
+        '#f5f6f8', // Crisp White
+        '#8e95a2', // Metallic Silver
+        '#4b5262', // Slate Graphite
+        '#2d3340', // Dark Steel
+        '#b83345', // Crimson Shadow
+        '#6b7280'  // Neutral Grey
+      ];
+
+      const ctx = document.getElementById('paymentPieChart').getContext('2d');
+      if (charts.paymentPie) charts.paymentPie.destroy();
+
+      charts.paymentPie = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: labels.map((_, idx) => palette[idx % palette.length]),
+            borderColor: '#13161b',
+            borderWidth: 2,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                boxWidth: 11,
+                boxHeight: 11,
+                padding: 10,
+                color: '#d8dde6',
+                font: { size: 11, weight: '500' }
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0e1014',
+              titleColor: '#ffffff',
+              bodyColor: '#e5e7eb',
+              borderColor: 'rgba(255,255,255,0.14)',
+              borderWidth: 1,
+              padding: 10,
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.raw;
+                  const share = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                  return ` ${ctx.label}: ${val} (${share}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ========================================================================
+    // 10. RENDER FILTERED SALES TABLE
+    // ========================================================================
+    function renderStatusBadge(status) {
+      if (status === 'Delivered') {
+        return `<span class="badge-status badge-delivered">${status}</span>`;
+      }
+      if (status === 'Cancelled') {
+        return `<span class="badge-status badge-cancelled">${status}</span>`;
+      }
+      return `<span class="badge-status badge-other">${status}</span>`;
+    }
+
+    function renderSalesTable(rows) {
+      const query = state.search.trim().toLowerCase();
+      const searched = query
+        ? rows.filter(r =>
+            String(r.id).includes(query) ||
+            r.mod.toLowerCase().includes(query) ||
+            String(r.yr).includes(query) ||
+            r.st.toLowerCase().includes(query) ||
+            r.city.toLowerCase().includes(query) ||
+            r.pay.toLowerCase().includes(query) ||
+            r.cust.toLowerCase().includes(query) ||
+            r.status.toLowerCase().includes(query)
+          )
+        : rows;
+
+      const totalItems = searched.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const start = (state.page - 1) * state.pageSize;
+      const pageItems = searched.slice(start, start + state.pageSize);
+
+      const tbody = document.getElementById('salesTableBody');
+      const emptyEl = document.getElementById('tableEmptyState');
+      tbody.innerHTML = '';
+
+      if (totalItems === 0) {
+        emptyEl.style.display = 'block';
+      } else {
+        emptyEl.style.display = 'none';
+        pageItems.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="tabular-nums" style="color: var(--text-secondary);">#${item.id}</td>
+            <td style="font-weight: 700;">${item.mod}</td>
+            <td class="tabular-nums">${item.yr}</td>
+            <td class="tabular-nums" style="font-weight: 700;">${item.st}</td>
+            <td>${item.city}</td>
+            <td>${item.pay}</td>
+            <td>${item.cust}</td>
+            <td>${renderStatusBadge(item.status)}</td>
+            <td class="tabular-nums" style="text-align: right; font-weight: 700;">${formatUSD(item.pr)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      const showStart = totalItems === 0 ? 0 : start + 1;
+      const showEnd = Math.min(start + state.pageSize, totalItems);
+      document.getElementById('tablePaginationInfo').textContent =
+        `Mostrando ${showStart}–${showEnd} de ${totalItems} registros`;
+      document.getElementById('tablePageLabel').textContent = `${state.page} / ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = state.page <= 1;
+      document.getElementById('nextPageBtn').disabled = state.page >= totalPages;
+    }
+
+    // ========================================================================
+    // 11. MASTER UPDATE & EVENT BINDINGS
+    // ========================================================================
+    function refreshDashboard() {
+      const filtered = getFilteredRecords();
+      syncFilterStyles(filtered.length);
+      updateKPIs(filtered);
+      renderModelRevenueChart(filtered);
+      renderStateSalesChart(filtered);
+      renderPaymentPieChart(filtered);
+      renderSalesTable(filtered);
+    }
+
+    function resetFilters() {
+      state.model = 'ALL';
+      state.st = 'ALL';
+      state.yr = 'ALL';
+      state.pay = 'ALL';
+      state.search = '';
+      state.page = 1;
+
+      document.getElementById('filterModel').value = 'ALL';
+      document.getElementById('filterState').value = 'ALL';
+      document.getElementById('filterYear').value = 'ALL';
+      document.getElementById('filterPayment').value = 'ALL';
+      document.getElementById('tableSearch').value = '';
+
+      refreshDashboard();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initFilters();
+
+      document.getElementById('filterModel').addEventListener('change', (e) => {
+        state.model = e.target.value;
+        state.page = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById('filterState').addEventListener('change', (e) => {
+        state.st = e.target.value;
+        state.page = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById('filterYear').addEventListener('change', (e) => {
+        state.yr = e.target.value;
+        state.page = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById('filterPayment').addEventListener('change', (e) => {
+        state.pay = e.target.value;
+        state.page = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', resetFilters);
+      document.getElementById('resetInlineBtn').addEventListener('click', resetFilters);
+
+      document.getElementById('tableSearch').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        state.page = 1;
+        renderSalesTable(getFilteredRecords());
+      });
+
+      document.getElementById('prevPageBtn').addEventListener('click', () => {
+        if (state.page > 1) {
+          state.page--;
+          renderSalesTable(getFilteredRecords());
+        }
+      });
+
+      document.getElementById('nextPageBtn').addEventListener('click', () => {
+        const totalPages = Math.max(1, Math.ceil(getFilteredRecords().length / state.pageSize));
+        if (state.page < totalPages) {
+          state.page++;
+          renderSalesTable(getFilteredRecords());
+        }
+      });
+
+      refreshDashboard();
+    });
+  </script>
+</body>
+</html>
